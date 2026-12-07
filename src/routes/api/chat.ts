@@ -19,7 +19,9 @@ const MAX_CONTEXT_CHARS = 256_000;
 
 /** Modelo do GOAT e limites da resposta. */
 const GOAT_MODEL = "claude-sonnet-5-5";
-const MAX_OUTPUT_TOKENS = 4096;
+// No Sonnet 5.5 o raciocínio conta no mesmo limite que o texto: respostas longas
+// (com bloco altus-plan) precisam de folga para não serem cortadas.
+const MAX_OUTPUT_TOKENS = 16000;
 /** Fallback de servidor: se o modelo recusar, a API tenta outro modelo na mesma chamada. */
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
@@ -30,6 +32,8 @@ const TRUNCATED_NOTE =
   "\n\n_(A resposta ficou longa demais e foi interrompida. Peça ao GOAT para continuar.)_";
 const STREAM_FAILED_NOTE =
   "\n\n_(A conexão com o serviço de IA caiu no meio da resposta. Tente novamente.)_";
+/** Separa o texto recusado do texto do modelo de fallback, no meio da resposta. */
+const FALLBACK_NOTE = "\n\n_(Recomeçando a resposta.)_\n\n";
 const MAX_BODY_BYTES = 1_024 * 1_024; // 1 MiB de texto cru
 
 type ChatRole = "user" | "assistant";
@@ -214,6 +218,12 @@ export const Route = createFileRoute("/api/chat")({
               for (;;) {
                 const next = await events.next();
                 if (next.done) break;
+                // Fallback de servidor no meio da resposta: o modelo seguinte começa
+                // do zero, então o texto novo não emenda com o que já foi mostrado.
+                if (isFallbackStart(next.value)) {
+                  send(FALLBACK_NOTE);
+                  continue;
+                }
                 const text = textOf(next.value);
                 if (text) send(text);
               }
@@ -272,6 +282,11 @@ function textOf(event: Anthropic.Beta.BetaRawMessageStreamEvent): string | null 
   return event.type === "content_block_delta" && event.delta.type === "text_delta"
     ? event.delta.text
     : null;
+}
+
+/** Início de um bloco "fallback": outro modelo assume a resposta a partir daqui. */
+function isFallbackStart(event: Anthropic.Beta.BetaRawMessageStreamEvent): boolean {
+  return event.type === "content_block_start" && event.content_block.type === "fallback";
 }
 
 /** Uso de tokens de cada chamada, no log do servidor (custo e acerto do cache). */

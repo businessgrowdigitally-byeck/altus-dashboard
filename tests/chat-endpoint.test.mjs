@@ -13,7 +13,8 @@ const calls = [];
 /**
  * Resposta do Claude: "ok" (texto normal), "down" (fetch lança, como numa falha
  * de rede), "refusal" (recusa antes de qualquer texto) ou "refusal-mid" (recusa
- * depois de um pedaço de texto).
+ * depois de um pedaço de texto) ou "fallback-mid" (o modelo recusa no meio e
+ * o fallback de servidor termina a resposta com outro modelo).
  */
 let claudeMode = "ok";
 /** Resposta de consume_chat_quota: "ok", "daily", "minute", "missing" (SQL não aplicado) ou "error". */
@@ -85,13 +86,16 @@ globalThis.fetch = async (input, init) => {
     if (claudeMode === "down") throw new TypeError("fetch failed");
     if (claudeMode === "refusal") return claudeStream([], "refusal");
     if (claudeMode === "refusal-mid") return claudeStream(["Vamos ver"], "refusal");
+    if (claudeMode === "fallback-mid") {
+      return claudeStream(["Vamos ver"], "end_turn", ["Olá de novo", ", tudo certo"]);
+    }
     return claudeStream(["Olá", ", tudo certo"], "end_turn");
   }
   return realFetch(input, init);
 };
 
 /** Streaming no formato de eventos do Claude (Messages API com stream: true). */
-function claudeStream(texts, stopReason) {
+function claudeStream(texts, stopReason, afterFallback = []) {
   const events = [
     [
       "message_start",
@@ -127,6 +131,29 @@ function claudeStream(texts, stopReason) {
       ]);
     }
     events.push(["content_block_stop", { type: "content_block_stop", index: 0 }]);
+  }
+  if (afterFallback.length) {
+    // Recusa no meio: a API marca a troca de modelo com um bloco "fallback" e o
+    // modelo seguinte escreve a resposta num bloco de texto novo.
+    const fallback = {
+      type: "fallback",
+      from: { model: "claude-sonnet-5-5" },
+      to: { model: "claude-opus-5-5" },
+      trigger: { type: "refusal" },
+    };
+    events.push(
+      ["content_block_start", { type: "content_block_start", index: 1, content_block: fallback }],
+      ["content_block_stop", { type: "content_block_stop", index: 1 }],
+      [
+        "content_block_start",
+        { type: "content_block_start", index: 2, content_block: { type: "text", text: "" } },
+      ],
+      ...afterFallback.map((text) => [
+        "content_block_delta",
+        { type: "content_block_delta", index: 2, delta: { type: "text_delta", text } },
+      ]),
+      ["content_block_stop", { type: "content_block_stop", index: 2 }],
+    );
   }
   events.push(
     [
@@ -222,7 +249,7 @@ test("authenticated chat reads context on the server and streams the reply", asy
   assert.match(claude.beta ?? "", /server-side-fallback-2026-07-01/);
   const payload = JSON.parse(claude.body);
   assert.equal(payload.model, "claude-sonnet-5-5");
-  assert.equal(payload.max_tokens, 4096);
+  assert.equal(payload.max_tokens, 16000);
   assert.equal(payload.stream, true);
   assert.deepEqual(payload.output_config, { effort: "medium" });
   assert.equal(payload.fallbacks, "default");
@@ -316,6 +343,31 @@ test("a refusal mid-reply keeps the text shown and explains why it stopped", asy
     const text = await readOpenAiSse(response);
     assert.match(text, /^Vamos ver/);
     assert.match(text, /O GOAT não pode responder a esse pedido/);
+  } finally {
+    claudeMode = "ok";
+  }
+});
+
+test("a server-side fallback mid-reply separates the refused text from the new reply", async () => {
+  claudeMode = "fallback-mid";
+  try {
+    const response = await post({ messages: [{ role: "user", content: "oi" }] });
+    assert.equal(response.status, 200);
+    assert.equal(
+      await readOpenAiSse(response),
+      "Vamos ver\n\n_(Recomeçando a resposta.)_\n\nOlá de novo, tudo certo",
+    );
+  } finally {
+    claudeMode = "ok";
+  }
+});
+
+test("a briefing after a mid-reply fallback keeps only the final model's text", async () => {
+  claudeMode = "fallback-mid";
+  try {
+    const response = await post({ mode: "briefing", lang: "pt" });
+    assert.equal(response.status, 200);
+    assert.equal(await readOpenAiSse(response), "Olá de novo, tudo certo");
   } finally {
     claudeMode = "ok";
   }

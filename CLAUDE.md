@@ -1,6 +1,6 @@
 # ALTUS LifeOS — guia para sessões do Claude
 
-Painel de vida pessoal (metas, rotina, finanças, corpo, leitura, estudos, Kaizen) com um mentor de IA, o **GOAT**. Produção: userhub.bgdsystems.com.br.
+Painel de vida pessoal (metas, rotina, finanças, corpo, leitura, estudos, Kaizen) com um mentor de IA, o **GOAT**. Produção: altusos.bgdsystems.com.br.
 
 ## Stack
 
@@ -26,7 +26,7 @@ Observação: hoje o `persist` ainda não tem `version`/`migrate`. A versão est
 
 - O modelo só é chamado no **servidor**, com o SDK oficial **`@anthropic-ai/sdk`** e a variável **`ANTHROPIC_API_KEY`**. Nenhuma chave vai para o cliente: só variáveis `VITE_*` públicas chegam ao navegador.
 - O servidor **nunca grava no `user_data` em nome do agente da barra**. Ele devolve ações, e o app as aplica pelo store. É o mesmo padrão das propostas do GOAT: bloco `altus-plan` → o usuário confirma → `saveAltusProposal`.
-- `/api/chat` (chat do GOAT e resumo da manhã) já usa o Claude: `client.beta.messages.stream` com `claude-sonnet-5-5`, `max_tokens` 4096, `effort` medium e fallback de servidor `"default"` (beta `server-side-fallback-2026-07-01`). O system tem dois blocos com `cache_control`: as instruções fixas e os dados do usuário em `<dados_usuario>` (`src/lib/ai/system-prompt.ts`).
+- `/api/chat` (chat do GOAT e resumo da manhã) já usa o Claude: `client.beta.messages.stream` com `claude-sonnet-5-5`, `max_tokens` 16000, `effort` medium e fallback de servidor `"default"` (beta `server-side-fallback-2026-07-01`). O system tem dois blocos com `cache_control`: as instruções fixas e os dados do usuário em `<dados_usuario>` (`src/lib/ai/system-prompt.ts`).
 - O navegador continua lendo SSE no formato OpenAI (`src/lib/ai/stream.ts`): o servidor converte o texto do Claude para `data: {choices:[{delta:{content}}]}` e termina com `data: [DONE]`. Recusa (`stop_reason: "refusal"`) e erros viram mensagens em português. Cada chamada registra `input_tokens`, `output_tokens` e `cache_read_input_tokens` no log.
 - Os campos legados `geminiKey` em `sync.ts` e `store.ts` continuam ignorados.
 - O servidor MCP (`src/lib/mcp`) grava no `user_data` com o token do próprio usuário. Isso é separado do agente da barra.
