@@ -45,6 +45,28 @@ node --test tests/chat-endpoint.test.mjs
 
 Run `npx tsc --noEmit` as well: the Vite build does not type-check, so a missing import only shows up at runtime.
 
+## Agent command bar (`/api/command`)
+
+Context, validation, money/day formatting and the code-written confirmation are unit-tested:
+
+```sh
+node --experimental-strip-types --test tests/command.test.ts
+```
+
+The endpoint runs against the Vercel build with Supabase and the Claude API stubbed through `fetch` (no session, quota exceeded, one and two transactions, clarification, an invalid `tool_use` fixed on the second chance, invalid twice, refusal, `max_tokens`):
+
+```sh
+NITRO_PRESET=vercel bun run build
+node --test tests/command-endpoint.test.mjs
+```
+
+The real evaluation calls Claude for each of the 60 phrases in `tests/fixtures/command-phrases.json` and prints the accuracy, the misses and the average cost per command. It only runs when `ANTHROPIC_API_KEY` is set (environment or `.env.local`); otherwise it prints a notice and exits 0. Supabase stays stubbed. `EVAL_CONCURRENCY` (default 4) sets parallel calls:
+
+```sh
+NITRO_PRESET=vercel bun run build
+node tests/command-eval.mjs
+```
+
 ## Mentor ALTUS planning proposals (F1)
 
 Proposal parsing, versioning, preview and per-message state are unit-tested:

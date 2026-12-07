@@ -10,6 +10,7 @@ import {
   normalizeLang,
 } from "@/lib/ai/system-prompt";
 import { quotaDecision, quotaLimits } from "@/lib/ai/quota";
+import { claudeErrorInfo } from "@/lib/ai/claude-errors";
 import {
   MAX_CHAT_MESSAGES as MAX_MESSAGES,
   MAX_CHAT_MESSAGE_CHARS as MAX_MESSAGE_CHARS,
@@ -304,16 +305,8 @@ function logUsage(mode: string, message: Anthropic.Beta.BetaMessage): void {
 /** Erro da API do Claude antes de qualquer texto: resposta JSON amigável, sem detalhes internos. */
 function modelErrorResponse(err: unknown): Response {
   console.error("[api/chat] falha ao chamar o Claude", err);
-  if (err instanceof Anthropic.APIConnectionError) {
-    // Falha de rede: sem isso o erro vira a página HTML genérica e o chat só
-    // consegue mostrar "Erro desconhecido".
-    return jsonResponse({ error: "Não foi possível conectar ao serviço de IA. Tente novamente." }, 502);
-  }
-  if (err instanceof Anthropic.RateLimitError) {
-    return jsonResponse({ error: "Limite de requisições excedido. Tente novamente em instantes." }, 429);
-  }
-  // Não devolve o texto interno da API ao cliente (evita vazar detalhes).
-  return jsonResponse({ error: "O serviço de IA está indisponível no momento. Tente novamente." }, 500);
+  const { status, message } = claudeErrorInfo(err);
+  return jsonResponse({ error: message }, status);
 }
 
 function jsonResponse(body: { error: string }, status: number): Response {

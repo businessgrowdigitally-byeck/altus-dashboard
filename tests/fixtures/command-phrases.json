@@ -1,0 +1,784 @@
+{
+ "_comment": "Frases da barra do agente (/api/command) e a ação esperada. Categoria: lista das aceitas. daysAgo: dias antes de 'today'. clarify: a rota deve perguntar (status clarify). Usado por tests/command-eval.mjs.",
+ "today": "2026-12-09",
+ "customCategories": [
+  "Salário",
+  "Freela"
+ ],
+ "phrases": [
+  {
+   "text": "gastei sessenta reais no mercado",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 60,
+     "category": [
+      "Alimentação"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "paguei 45 de uber",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 45,
+     "category": [
+      "Transporte"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "almoço 32,50",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 32.5,
+     "category": [
+      "Alimentação"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "paguei 1 conto e meio no pão",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 1.5,
+     "category": [
+      "Alimentação"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "recebi o salário de 5 mil",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 5000,
+     "category": [
+      "Salário"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "caiu o salário, 4.850",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 4850,
+     "category": [
+      "Salário"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "recebi 800 de um freela",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 800,
+     "category": [
+      "Freela"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "freela de design pagou mil e duzentos por pix",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 1200,
+     "category": [
+      "Freela"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "ontem gastei 120 na farmácia",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 120,
+     "category": [
+      "Saúde"
+     ],
+     "daysAgo": 1
+    }
+   ]
+  },
+  {
+   "text": "anteontem paguei 200 de luz",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 200,
+     "category": [
+      "Moradia"
+     ],
+     "daysAgo": 2
+    }
+   ]
+  },
+  {
+   "text": "sexta passada jantei fora, 150 reais",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 150,
+     "category": [
+      "Alimentação",
+      "Lazer"
+     ],
+     "daysAgo": 5
+    }
+   ]
+  },
+  {
+   "text": "aluguel 1800",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 1800,
+     "category": [
+      "Moradia"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "paguei o aluguel de 2 mil no pix",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 2000,
+     "category": [
+      "Moradia"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "cinema 40 no cartão",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 40,
+     "category": [
+      "Lazer"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "netflix 55,90",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 55.9,
+     "category": [
+      "Lazer"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "gasolina 250",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 250,
+     "category": [
+      "Transporte"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "abasteci o carro ontem, duzentos e cinquenta",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 250,
+     "category": [
+      "Transporte"
+     ],
+     "daysAgo": 1
+    }
+   ]
+  },
+  {
+   "text": "consulta médica 300",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 300,
+     "category": [
+      "Saúde"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "comprei remédio por 38 reais",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 38,
+     "category": [
+      "Saúde"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "aportei 500 no tesouro",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 500,
+     "category": [
+      "Investimento"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "coloquei mil reais em ações",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 1000,
+     "category": [
+      "Investimento"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "mercado 230 e farmácia 45",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 230,
+     "category": [
+      "Alimentação"
+     ],
+     "daysAgo": 0
+    },
+    {
+     "type": "saida",
+     "value": 45,
+     "category": [
+      "Saúde"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "gastei 25 no ifood e 18 no uber",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 25,
+     "category": [
+      "Alimentação"
+     ],
+     "daysAgo": 0
+    },
+    {
+     "type": "saida",
+     "value": 18,
+     "category": [
+      "Transporte"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "ontem: padaria 12 e estacionamento 20",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 12,
+     "category": [
+      "Alimentação"
+     ],
+     "daysAgo": 1
+    },
+    {
+     "type": "saida",
+     "value": 20,
+     "category": [
+      "Transporte"
+     ],
+     "daysAgo": 1
+    }
+   ]
+  },
+  {
+   "text": "recebi 300 de pix do joão",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 300,
+     "category": [
+      "Outros"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "mandei um pix de 50 pra minha mãe",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 50,
+     "category": [
+      "Outros"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "vendi a bicicleta por 900",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 900,
+     "category": [
+      "Outros"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "reembolso da empresa caiu, 230",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 230,
+     "category": [
+      "Outros",
+      "Salário"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "conta de água 90",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 90,
+     "category": [
+      "Moradia"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "internet 120 reais",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 120,
+     "category": [
+      "Moradia"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "academia 99,90",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 99.9,
+     "category": [
+      "Saúde",
+      "Lazer"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "segunda paguei 60 de barbeiro",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 60,
+     "category": [
+      "Outros",
+      "Saúde"
+     ],
+     "daysAgo": 2
+    }
+   ]
+  },
+  {
+   "text": "no domingo gastei 80 no bar",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 80,
+     "category": [
+      "Lazer",
+      "Alimentação"
+     ],
+     "daysAgo": 3
+    }
+   ]
+  },
+  {
+   "text": "sábado comprei uma camiseta de 70",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 70,
+     "category": [
+      "Outros"
+     ],
+     "daysAgo": 4
+    }
+   ]
+  },
+  {
+   "text": "dia 5 paguei o condomínio de 650",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 650,
+     "category": [
+      "Moradia"
+     ],
+     "daysAgo": 4
+    }
+   ]
+  },
+  {
+   "text": "dia 1 caiu o freela de 1500",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 1500,
+     "category": [
+      "Freela"
+     ],
+     "daysAgo": 8
+    }
+   ]
+  },
+  {
+   "text": "café 7 conto",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 7,
+     "category": [
+      "Alimentação"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "dez conto de pão de queijo",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 10,
+     "category": [
+      "Alimentação"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "uber de 23,40 no cartão",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 23.4,
+     "category": [
+      "Transporte"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "passagem de ônibus 4,40",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 4.4,
+     "category": [
+      "Transporte"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "recebi 2,5 mil de salário",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 2500,
+     "category": [
+      "Salário"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "ganhei 150 de um bico ontem",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 150,
+     "category": [
+      "Freela",
+      "Outros"
+     ],
+     "daysAgo": 1
+    }
+   ]
+  },
+  {
+   "text": "ingresso do show 280",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 280,
+     "category": [
+      "Lazer"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "presente de aniversário 120",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 120,
+     "category": [
+      "Outros",
+      "Lazer"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "rendeu 35 no cdb",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 35,
+     "category": [
+      "Investimento",
+      "Outros"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "pizza ontem 75 reais",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 75,
+     "category": [
+      "Alimentação"
+     ],
+     "daysAgo": 1
+    }
+   ]
+  },
+  {
+   "text": "comprei um livro de 59,90 e um caderno de 15",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 59.9,
+     "category": [
+      "Lazer",
+      "Outros"
+     ],
+     "daysAgo": 0
+    },
+    {
+     "type": "saida",
+     "value": 15,
+     "category": [
+      "Outros"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "salário de 6 mil e freela de 700",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 6000,
+     "category": [
+      "Salário"
+     ],
+     "daysAgo": 0
+    },
+    {
+     "type": "entrada",
+     "value": 700,
+     "category": [
+      "Freela"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "mil e quinhentos de salário caiu ontem",
+   "actions": [
+    {
+     "type": "entrada",
+     "value": 1500,
+     "category": [
+      "Salário"
+     ],
+     "daysAgo": 1
+    }
+   ]
+  },
+  {
+   "text": "estacionamento 15, uber 30 e almoço 40",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 15,
+     "category": [
+      "Transporte"
+     ],
+     "daysAgo": 0
+    },
+    {
+     "type": "saida",
+     "value": 30,
+     "category": [
+      "Transporte"
+     ],
+     "daysAgo": 0
+    },
+    {
+     "type": "saida",
+     "value": 40,
+     "category": [
+      "Alimentação"
+     ],
+     "daysAgo": 0
+    }
+   ]
+  },
+  {
+   "text": "mercado 150 e farmácia",
+   "actions": [
+    {
+     "type": "saida",
+     "value": 150,
+     "category": [
+      "Alimentação"
+     ],
+     "daysAgo": 0
+    }
+   ],
+   "clarify": true
+  },
+  {
+   "text": "paguei a fatura do cartão",
+   "actions": [],
+   "clarify": true
+  },
+  {
+   "text": "fui no mercado",
+   "actions": [],
+   "clarify": true
+  },
+  {
+   "text": "gastei no uber",
+   "actions": [],
+   "clarify": true
+  },
+  {
+   "text": "recebi um pix",
+   "actions": [],
+   "clarify": true
+  },
+  {
+   "text": "almoço hoje",
+   "actions": [],
+   "clarify": true
+  },
+  {
+   "text": "pix de 200",
+   "actions": [],
+   "clarify": true
+  },
+  {
+   "text": "200 reais",
+   "actions": [],
+   "clarify": true
+  },
+  {
+   "text": "lembra de beber água",
+   "actions": [],
+   "clarify": true
+  },
+  {
+   "text": "quanto gastei esse mês?",
+   "actions": [],
+   "clarify": true
+  }
+ ]
+}

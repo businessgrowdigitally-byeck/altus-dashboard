@@ -30,6 +30,12 @@ Observação: hoje o `persist` ainda não tem `version`/`migrate`. A versão est
 - O navegador continua lendo SSE no formato OpenAI (`src/lib/ai/stream.ts`): o servidor converte o texto do Claude para `data: {choices:[{delta:{content}}]}` e termina com `data: [DONE]`. Recusa (`stop_reason: "refusal"`) e erros viram mensagens em português. Cada chamada registra `input_tokens`, `output_tokens` e `cache_read_input_tokens` no log.
 - Os campos legados `geminiKey` em `sync.ts` e `store.ts` continuam ignorados.
 - O servidor MCP (`src/lib/mcp`) grava no `user_data` com o token do próprio usuário. Isso é separado do agente da barra.
+- `/api/command` (barra do agente) transforma uma frase em ações: `client.messages.create` com `claude-haiku-5-5`, `max_tokens` 8000, `effort` low, `tool_choice` auto e duas ferramentas `strict` (`record_transaction`, `ask_clarification`) em `src/lib/ai/command.ts`. O Haiku 5.5 não tem fallback de servidor (não envie `fallbacks`).
+  - Cada `tool_use` é validado com Zod (o schema de lançamento é o mesmo da ferramenta MCP: `src/lib/transaction-input.ts`). Inválido → `tool_result` com `is_error` e uma única segunda chance; inválido de novo → `failed`. Recusa e `max_tokens` → `failed`.
+  - Resposta: `{ commandId, status: done|clarify|failed, actions: [{ kind: "transaction.add", id, payload, summary }], reply, question?, options? }`. Ids, `summary` e `reply` são montados pelo código (pt-BR); o modelo não escreve a confirmação.
+  - Contexto curto (`src/lib/ai/command-context.ts`, menos de 4 mil caracteres): data local e dia da semana, categorias de finanças e os últimos 5 lançamentos.
+  - Cada comando vira uma linha em `agent_commands` (gravada com o token do usuário; `supabase/agent-commands.sql`). Cota própria: `consume_command_quota`, 150/dia e 20/minuto (`COMMAND_DAILY_LIMIT`, `COMMAND_MINUTE_LIMIT`).
+  - Avaliação real (custa chamadas ao Claude; precisa de `ANTHROPIC_API_KEY` no ambiente ou no `.env.local`, senão é pulada): `NITRO_PRESET=vercel bun run build && node tests/command-eval.mjs`. Usa as 60 frases de `tests/fixtures/command-phrases.json` e imprime a taxa de acerto, os erros e o custo médio por comando.
 
 ## Tom do produto
 
@@ -56,7 +62,10 @@ npx tsc --noEmit
 
 # Build da Vercel + endpoints
 NITRO_PRESET=vercel bun run build
-node --test tests/vercel-build.test.mjs tests/chat-endpoint.test.mjs tests/push-endpoint.test.mjs
+node --test tests/vercel-build.test.mjs tests/chat-endpoint.test.mjs tests/command-endpoint.test.mjs tests/push-endpoint.test.mjs
+
+# Avaliação real da barra do agente (só com ANTHROPIC_API_KEY; custa chamadas)
+node tests/command-eval.mjs
 
 # Navegador (Playwright + Chromium): suba o app em outro terminal
 VITE_VAPID_PUBLIC_KEY=$(npx web-push generate-vapid-keys --json | node -pe 'JSON.parse(require("fs").readFileSync(0)).publicKey') \

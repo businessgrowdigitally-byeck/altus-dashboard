@@ -1,5 +1,5 @@
 import { defineTool } from "@lovable.dev/mcp-js";
-import { z } from "zod";
+import { transactionDate, transactionFields } from "../../transaction-input";
 import { mutateData, newId, todayISO } from "../data";
 
 export default defineTool({
@@ -7,15 +7,8 @@ export default defineTool({
   title: "Registrar transação",
   description: "Registra uma entrada ou saída financeira no ALTUS.",
   inputSchema: {
-    type: z.enum(["entrada", "saida"]).describe("Tipo do lançamento."),
-    value: z.number().positive().describe("Valor em reais."),
-    description: z.string().trim().min(1).describe("Descrição curta."),
-    category: z.string().trim().min(1).describe("Categoria, ex.: Alimentação, Salário."),
-    date: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .nullable()
-      .describe("Data AAAA-MM-DD, ou null para hoje."),
+    ...transactionFields,
+    date: transactionDate.nullable().describe("Data AAAA-MM-DD, ou null para hoje."),
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   handler: async ({ type, value, description, category, date }, ctx) => {
