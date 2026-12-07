@@ -156,9 +156,9 @@ const sse = (text) =>
     // Quick prompts show translated text, not dictionary keys.
     assert.equal(await page.getByText("agente.quick1").count(), 0);
 
-    // Page texts: Mentor ALTUS, Gemini disclosure, no "Lovable AI".
+    // Page texts: Mentor ALTUS, Claude disclosure, no "Lovable AI".
     await page.getByRole("heading", { name: "GOAT" }).waitFor();
-    await page.getByText(/respostas geradas pelo Google Gemini/).waitFor();
+    await page.getByText(/respostas geradas pelo Claude, da Anthropic/).waitFor();
     await page.getByText(/Nada é salvo sem a sua confirmação/).waitFor();
     assert.equal(await page.getByText("Lovable AI").count(), 0);
 

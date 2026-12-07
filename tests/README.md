@@ -36,7 +36,7 @@ The history window sent to `/api/chat` is unit-tested without a build:
 node --experimental-strip-types --test tests/chat-history.test.ts
 ```
 
-The authenticated endpoint path runs against the Vercel build with Supabase and Gemini stubbed through `fetch` (no real account, model call or database write):
+The authenticated endpoint path runs against the Vercel build with Supabase and the Claude API stubbed through `fetch` (no real account, model call or database write):
 
 ```sh
 NITRO_PRESET=vercel bun run build

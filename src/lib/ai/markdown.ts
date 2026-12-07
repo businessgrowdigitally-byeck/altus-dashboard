@@ -1,5 +1,5 @@
 /**
- * Leitor de Markdown simples para as respostas do Mentor (o Gemini responde em
+ * Leitor de Markdown simples para as respostas do Mentor (o Claude responde em
  * Markdown). Gera uma estrutura de dados que o componente transforma em
  * elementos React — nunca HTML cru, então nada do texto do modelo é executado.
  *
