@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
+import Anthropic from "@anthropic-ai/sdk";
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase";
 import { AI_AGENT_ENABLED } from "@/lib/features";
 import { buildMentorContext } from "@/lib/ai/context";
@@ -9,12 +10,31 @@ import {
   normalizeLang,
 } from "@/lib/ai/system-prompt";
 import { quotaDecision, quotaLimits } from "@/lib/ai/quota";
+import { claudeErrorInfo } from "@/lib/ai/claude-errors";
 import {
   MAX_CHAT_MESSAGES as MAX_MESSAGES,
   MAX_CHAT_MESSAGE_CHARS as MAX_MESSAGE_CHARS,
 } from "@/lib/ai/history";
 
 const MAX_CONTEXT_CHARS = 256_000;
+
+/** Modelo do GOAT e limites da resposta. */
+const GOAT_MODEL = "claude-sonnet-5-5";
+// No Sonnet 5.5 o raciocínio conta no mesmo limite que o texto: respostas longas
+// (com bloco altus-plan) precisam de folga para não serem cortadas.
+const MAX_OUTPUT_TOKENS = 16000;
+/** Fallback de servidor: se o modelo recusar, a API tenta outro modelo na mesma chamada. */
+const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+
+/** Textos mostrados à pessoa quando a resposta não termina normalmente. */
+const REFUSAL_MESSAGE =
+  "O GOAT não pode responder a esse pedido. Tente reformular a pergunta.";
+const TRUNCATED_NOTE =
+  "\n\n_(A resposta ficou longa demais e foi interrompida. Peça ao GOAT para continuar.)_";
+const STREAM_FAILED_NOTE =
+  "\n\n_(A conexão com o serviço de IA caiu no meio da resposta. Tente novamente.)_";
+/** Separa o texto recusado do texto do modelo de fallback, no meio da resposta. */
+const FALLBACK_NOTE = "\n\n_(Recomeçando a resposta.)_\n\n";
 const MAX_BODY_BYTES = 1_024 * 1_024; // 1 MiB de texto cru
 
 type ChatRole = "user" | "assistant";
@@ -38,9 +58,9 @@ export const Route = createFileRoute("/api/chat")({
           return jsonResponse({ error: "Sessão inválida ou expirada. Faça login novamente." }, 401);
         }
 
-        const geminiKey = process.env.GEMINI_API_KEY;
-        if (!geminiKey) {
-          return jsonResponse({ error: "GEMINI_API_KEY não configurada no ambiente." }, 500);
+        const anthropicKey = process.env.ANTHROPIC_API_KEY;
+        if (!anthropicKey) {
+          return jsonResponse({ error: "ANTHROPIC_API_KEY não configurada no ambiente." }, 500);
         }
 
         // Lê e valida o corpo como texto para impor limite de tamanho antes do parse.
@@ -125,45 +145,169 @@ export const Route = createFileRoute("/api/chat")({
           ? buildBriefingSystemPrompt(lang, contextText)
           : buildMentorSystemPrompt(lang, contextText);
 
-        let upstream: Response;
+        const client = new Anthropic({ apiKey: anthropicKey });
+        const stream = client.beta.messages.stream({
+          model: GOAT_MODEL,
+          max_tokens: MAX_OUTPUT_TOKENS,
+          output_config: { effort: "medium" },
+          betas: [FALLBACK_BETA],
+          fallbacks: "default",
+          system: systemPrompt,
+          messages,
+        });
+        const mode = briefing ? "briefing" : "chat";
+
+        // O resumo da manhã é curto e guardado no app: espera a resposta inteira
+        // e só devolve texto que terminou normalmente (nunca um pedaço recusado).
+        if (briefing) {
+          let message: Anthropic.Beta.BetaMessage;
+          try {
+            message = await stream.finalMessage();
+          } catch (err) {
+            return modelErrorResponse(err);
+          }
+          logUsage(mode, message);
+          if (message.stop_reason === "refusal") return jsonResponse({ error: REFUSAL_MESSAGE }, 502);
+          if (message.stop_reason === "max_tokens") {
+            return jsonResponse({ error: "O resumo da manhã não pôde ser gerado agora." }, 502);
+          }
+          // Depois de um fallback no meio da resposta, o começo recusado fica antes
+          // do bloco "fallback": o resumo usa só o texto do modelo que terminou.
+          const lastFallback = message.content.map((b) => b.type).lastIndexOf("fallback");
+          const text = message.content
+            .slice(lastFallback + 1)
+            .map((block) => (block.type === "text" ? block.text : ""))
+            .join("");
+          return sseResponse(openAiStream([text]));
+        }
+
+        // Chat: espera o primeiro texto antes de responder. Assim um erro da API
+        // ou uma recusa antes de qualquer texto ainda vira um erro JSON normal.
+        const events = stream[Symbol.asyncIterator]();
+        let first: string | null = null;
         try {
-          upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${geminiKey}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              model: "gemini-2.5-flash",
-              messages: [{ role: "system", content: systemPrompt }, ...messages],
-              stream: true,
-            }),
-          });
+          while (first === null) {
+            const next = await events.next();
+            if (next.done) break;
+            first = textOf(next.value);
+          }
         } catch (err) {
-          // Falha de rede antes de qualquer resposta: sem isso o erro vira a
-          // página HTML genérica e o chat só consegue mostrar "Erro desconhecido".
-          console.error("[api/chat] falha ao chamar o Gemini", err);
+          return modelErrorResponse(err);
+        }
+        if (first === null) {
+          // A resposta acabou sem texto: recusa (já depois do fallback) ou vazia.
+          let message: Anthropic.Beta.BetaMessage | null = null;
+          try {
+            message = await stream.finalMessage();
+          } catch (err) {
+            return modelErrorResponse(err);
+          }
+          logUsage(mode, message);
+          if (message.stop_reason === "refusal") return jsonResponse({ error: REFUSAL_MESSAGE }, 502);
           return jsonResponse(
-            { error: "Não foi possível conectar ao serviço de IA. Tente novamente." },
+            { error: "O serviço de IA não devolveu resposta. Tente novamente." },
             502,
           );
         }
 
-        if (!upstream.ok || !upstream.body) {
-          if (upstream.status === 429) {
-            return jsonResponse({ error: "Limite de requisições excedido. Tente novamente em instantes." }, 429);
-          }
-          // Não devolve o texto interno do gateway ao cliente (evita vazar detalhes).
-          return jsonResponse({ error: "O serviço de IA está indisponível no momento. Tente novamente." }, 500);
-        }
-
-        return new Response(upstream.body, {
-          headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
+        const encoder = new TextEncoder();
+        const sse = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            const send = (text: string) => controller.enqueue(encoder.encode(openAiChunk(text)));
+            send(first as string);
+            try {
+              for (;;) {
+                const next = await events.next();
+                if (next.done) break;
+                // Fallback de servidor no meio da resposta: o modelo seguinte começa
+                // do zero, então o texto novo não emenda com o que já foi mostrado.
+                if (isFallbackStart(next.value)) {
+                  send(FALLBACK_NOTE);
+                  continue;
+                }
+                const text = textOf(next.value);
+                if (text) send(text);
+              }
+              const message = await stream.finalMessage();
+              logUsage(mode, message);
+              // O texto já mostrado fica; a pessoa vê por que a resposta parou.
+              if (message.stop_reason === "refusal") send(`\n\n_(${REFUSAL_MESSAGE})_`);
+              else if (message.stop_reason === "max_tokens") send(TRUNCATED_NOTE);
+            } catch (err) {
+              if (!(err instanceof Anthropic.APIUserAbortError)) {
+                console.error("[api/chat] falha no meio do streaming do Claude", err);
+                send(STREAM_FAILED_NOTE);
+              }
+            }
+            controller.enqueue(encoder.encode(SSE_DONE));
+            controller.close();
+          },
+          cancel() {
+            // A pessoa saiu da página: para de gerar (e de cobrar) a resposta.
+            stream.abort();
+          },
         });
+        return sseResponse(sse);
       },
     },
   },
 });
+
+/** Fim do streaming no formato que o navegador já lê (src/lib/ai/stream.ts). */
+const SSE_DONE = "data: [DONE]\n\n";
+
+/** Um pedaço de texto no formato OpenAI que o src/lib/ai/stream.ts lê. */
+function openAiChunk(text: string): string {
+  return `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\n`;
+}
+
+function openAiStream(texts: string[]): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  return new ReadableStream({
+    start(controller) {
+      for (const text of texts) if (text) controller.enqueue(encoder.encode(openAiChunk(text)));
+      controller.enqueue(encoder.encode(SSE_DONE));
+      controller.close();
+    },
+  });
+}
+
+function sseResponse(body: ReadableStream<Uint8Array>): Response {
+  return new Response(body, {
+    headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
+  });
+}
+
+/** Texto novo de um evento do streaming do Claude (só a resposta, nunca o raciocínio). */
+function textOf(event: Anthropic.Beta.BetaRawMessageStreamEvent): string | null {
+  return event.type === "content_block_delta" && event.delta.type === "text_delta"
+    ? event.delta.text
+    : null;
+}
+
+/** Início de um bloco "fallback": outro modelo assume a resposta a partir daqui. */
+function isFallbackStart(event: Anthropic.Beta.BetaRawMessageStreamEvent): boolean {
+  return event.type === "content_block_start" && event.content_block.type === "fallback";
+}
+
+/** Uso de tokens de cada chamada, no log do servidor (custo e acerto do cache). */
+function logUsage(mode: string, message: Anthropic.Beta.BetaMessage): void {
+  const { input_tokens, output_tokens, cache_read_input_tokens, cache_creation_input_tokens } =
+    message.usage;
+  console.log(
+    `[api/chat] ${mode} model=${message.model} stop=${message.stop_reason} ` +
+      `input_tokens=${input_tokens} output_tokens=${output_tokens} ` +
+      `cache_read_input_tokens=${cache_read_input_tokens ?? 0} ` +
+      `cache_creation_input_tokens=${cache_creation_input_tokens ?? 0}`,
+  );
+}
+
+/** Erro da API do Claude antes de qualquer texto: resposta JSON amigável, sem detalhes internos. */
+function modelErrorResponse(err: unknown): Response {
+  console.error("[api/chat] falha ao chamar o Claude", err);
+  const { status, message } = claudeErrorInfo(err);
+  return jsonResponse({ error: message }, status);
+}
 
 function jsonResponse(body: { error: string }, status: number): Response {
   return new Response(JSON.stringify(body), {

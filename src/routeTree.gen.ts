@@ -21,6 +21,7 @@ import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PlanejamentoRouteImport } from './routes/planejamento'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as ApiCommandRouteImport } from './routes/api/command'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as ApiPushSendRouteImport } from './routes/api/push/send'
 import { Route as ApiPushTestRouteImport } from './routes/api/push/test'
@@ -86,6 +87,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCommandRoute = ApiCommandRouteImport.update({
+  id: '/api/command',
+  path: '/api/command',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
   path: '/.lovable/oauth/consent',
@@ -115,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/planejamento': typeof PlanejamentoRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/command': typeof ApiCommandRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/push/send': typeof ApiPushSendRoute
   '/api/push/test': typeof ApiPushTestRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/planejamento': typeof PlanejamentoRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/command': typeof ApiCommandRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/push/send': typeof ApiPushSendRoute
   '/api/push/test': typeof ApiPushTestRoute
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/planejamento': typeof PlanejamentoRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/command': typeof ApiCommandRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/push/send': typeof ApiPushSendRoute
   '/api/push/test': typeof ApiPushTestRoute
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/planejamento'
     | '/.well-known/oauth-protected-resource'
     | '/api/chat'
+    | '/api/command'
     | '/.lovable/oauth/consent'
     | '/api/push/send'
     | '/api/push/test'
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/planejamento'
     | '/.well-known/oauth-protected-resource'
     | '/api/chat'
+    | '/api/command'
     | '/.lovable/oauth/consent'
     | '/api/push/send'
     | '/api/push/test'
@@ -203,6 +214,7 @@ export interface FileRouteTypes {
     | '/planejamento'
     | '/.well-known/oauth-protected-resource'
     | '/api/chat'
+    | '/api/command'
     | '/.lovable/oauth/consent'
     | '/api/push/send'
     | '/api/push/test'
@@ -221,6 +233,7 @@ export interface RootRouteChildren {
   PlanejamentoRoute: typeof PlanejamentoRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiCommandRoute: typeof ApiCommandRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPushSendRoute: typeof ApiPushSendRoute
   ApiPushTestRoute: typeof ApiPushTestRoute
@@ -312,6 +325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/command': {
+      id: '/api/command'
+      path: '/api/command'
+      fullPath: '/api/command'
+      preLoaderRoute: typeof ApiCommandRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
       path: '/.lovable/oauth/consent'
@@ -350,6 +370,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiCommandRoute: ApiCommandRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPushSendRoute: ApiPushSendRoute,
   ApiPushTestRoute: ApiPushTestRoute,

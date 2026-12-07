@@ -132,7 +132,7 @@ function Agente() {
                         : "glass"
                     }`}
                   >
-                    {/* O Gemini responde em Markdown: formata em vez de mostrar ** e *. */}
+                    {/* O Claude responde em Markdown: formata em vez de mostrar ** e *. */}
                     {m.role === "assistant" && !m.error ? <MessageText text={text} /> : text}
                   </div>
                 )}
